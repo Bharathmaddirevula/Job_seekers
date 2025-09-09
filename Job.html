@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JobConnect Lite – Job Search Tracker</title>
+  <style>
+    :root{
+      --bg:#0f172a;          /* slate-900 */
+      --card:#111827;        /* gray-900 */
+      --muted:#334155;       /* slate-600 */
+      --text:#e5e7eb;        /* gray-200 */
+      --accent:#22d3ee;      /* cyan-400 */
+      --accent2:#a78bfa;     /* violet-400 */
+      --ok:#34d399;          /* green-400 */
+      --warn:#fbbf24;        /* amber-400 */
+      --bad:#fb7185;         /* rose-400 */
+      --shadow:0 10px 25px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial; color:var(--text);
+      background:linear-gradient(120deg,#0b1226,#0f172a 60%);
+    }
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      padding:18px 22px;background:rgba(17,24,39,.7);backdrop-filter:saturate(140%) blur(8px);
+      border:1px solid #1f2937;border-radius:var(--radius); box-shadow:var(--shadow);
+    }
+    h1{margin:0;font-size:clamp(20px,3vw,28px);letter-spacing:.3px}
+    .badge{font-size:12px;color:#0f172a;background:var(--accent);border-radius:999px;padding:6px 10px;font-weight:700}
+    nav{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{
+      border:1px solid #1f2937;border-radius:999px;padding:8px 14px;background:#0b1226;color:#e5e7eb;cursor:pointer;
+    }
+    .tab.active{outline:2px solid var(--accent); color:#0a0a0a; background:linear-gradient(90deg,var(--accent),var(--accent2))}
+    main{margin-top:18px;display:grid;gap:18px}
+    .card{background:rgba(17,24,39,.85);border:1px solid #1f2937;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    .grid{display:grid;gap:14px}
+    .grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+    label{font-size:13px;color:#cbd5e1}
+    input,select,textarea{
+      width:100%;padding:10px 12px;border-radius:12px;border:1px solid #243041;background:#0a1224;color:var(--text);
+    }
+    textarea{min-height:120px;resize:vertical}
+    button{cursor:pointer;border:0;border-radius:12px;padding:10px 14px;font-weight:600}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#0b1226}
+    .btn-muted{background:#0b1226;color:var(--text);border:1px solid #223;}
+    .btn-danger{background:linear-gradient(90deg,#fb7185,#f43f5e);color:white}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid #223;background:#0b1226;font-size:12px}
+    .pill.ok{border-color:#14532d;background:#052e1e;color:#86efac}
+    .pill.warn{border-color:#92400e;background:#3b2106;color:#fcd34d}
+    .pill.bad{border-color:#7f1d1d;background:#2a0c0c;color:#fecaca}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px dashed #26324a;vertical-align:top}
+    th{color:#cbd5e1;text-align:left}
+    tr:hover td{background:#0b142b}
+    .right{margin-left:auto}
+    .small{font-size:12px;color:#94a3b8}
+    .hidden{display:none}
+    footer{opacity:.7;font-size:12px;text-align:center;margin:18px}
+    a{color:var(--accent)}
+    .stat{display:flex;gap:8px;align-items:center;background:#0a1224;border:1px solid #1f2937;border-radius:12px;padding:10px 12px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="row">
+        <h1>JobConnect Lite</h1>
+        <span class="badge">Designed for job seekers since 2023</span>
+      </div>
+      <nav>
+        <button class="tab active" data-tab="dashboard">Dashboard</button>
+        <button class="tab" data-tab="jobs">Jobs</button>
+        <button class="tab" data-tab="gap">Gap Helper</button>
+        <button class="tab" data-tab="learn">Learn</button>
+        <button class="tab" data-tab="backup">Backup</button>
+      </nav>
+    </header>
+
+    <!-- Dashboard -->
+    <section id="dashboard" class="card">
+      <h2>Overview</h2>
+      <p class="small">Track your job applications, generate a resume gap explanation, and keep learning—all in one simple file. Your data stays on your device using <strong>localStorage</strong>.</p>
+      <div class="grid cols-2" id="stats"></div>
+    </section>
+
+    <!-- Jobs -->
+    <section id="jobs" class="card hidden">
+      <div class="row" style="justify-content:space-between">
+        <h2>Job Applications</h2>
+        <div class="row">
+          <input id="search" placeholder="Search by role, company, location..." />
+          <select id="filterStatus">
+            <option value="">All statuses</option>
+            <option>Saved</option>
+            <option>Applied</option>
+            <option>Interview</option>
+            <option>Offer</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card" style="background:transparent;border:0;box-shadow:none;padding:0">
+          <h3>Add / Edit</h3>
+          <div class="grid">
+            <label>Job Title<input id="jobTitle" /></label>
+            <label>Company<input id="jobCompany" /></label>
+            <label>Location<input id="jobLocation" placeholder="(optional)" /></label>
+            <label>Job Link<input id="jobLink" placeholder="https://..." /></label>
+            <label>Applied Date<input id="jobDate" type="date" /></label>
+            <label>Status
+              <select id="jobStatus">
+                <option>Saved</option>
+                <option>Applied</option>
+                <option>Interview</option>
+                <option>Offer</option>
+                <option>Rejected</option>
+              </select>
+            </label>
+            <label>Notes<textarea id="jobNotes" placeholder="Anything important (JD highlights, referral, CTC, etc.)"></textarea></label>
+            <div class="row">
+              <button class="btn-primary" id="saveJob">Save</button>
+              <button class="btn-muted" id="resetForm">Reset</button>
+            </div>
+          </div>
+          <input type="hidden" id="editId" />
+        </div>
+
+        <div>
+          <h3>Saved Jobs</h3>
+          <table id="jobTable" aria-describedby="jobs table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Company</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gap Helper -->
+    <section id="gap" class="card hidden">
+      <h2>Resume Gap Helper</h2>
+      <p class="small">Create a professional, honest explanation for a career gap since 2023. You can paste this into your resume or email.</p>
+      <div class="grid cols-2">
+        <div class="grid">
+          <label>Unemployment Start Year
+            <input id="gapYear" type="number" min="2015" max="2099" step="1" />
+          </label>
+          <label>Reason for Gap
+            <select id="gapReason">
+              <option value="layoff">Layoff / Company restructuring</option>
+              <option value="fresher">Fresher searching for suitable role</option>
+              <option value="family">Family responsibilities / relocation</option>
+              <option value="health">Health reasons (now resolved)</option>
+              <option value="education">Higher studies / certifications</option>
+              <option value="startup">Entrepreneurial exploration / projects</option>
+            </select>
+          </label>
+          <label>Core Skills (comma separated)
+            <input id="gapSkills" placeholder="e.g., CCNA, Python, SQL, Tech support" />
+          </label>
+          <label>Activities During Gap (optional)
+            <textarea id="gapActivities" placeholder="e.g., freelancing, volunteering, online courses, personal projects"></textarea>
+          </label>
+          <div class="row">
+            <button class="btn-primary" id="generateGap">Generate Text</button>
+            <button class="btn-muted" id="copyGap">Copy</button>
+          </div>
+        </div>
+        <div>
+          <h3>Suggested Text</h3>
+          <textarea id="gapOutput" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Learn -->
+    <section id="learn" class="card hidden">
+      <h2>Learning & Practice</h2>
+      <div class="grid cols-2">
+        <div class="card" style="background:transparent;border:1px dashed #283146">
+          <h3>Interview Prep Checklist</h3>
+          <ul>
+            <li>Update resume to 1–2 pages with clear skills.</li>
+            <li>Write a 2–3 line career gap statement (use Gap Helper).</li>
+            <li>Practice HR answers: strengths, weaknesses, why this role, why this company.</li>
+            <li>Technical review: networking basics (DNS, OSI), OS basics, SQL CRUD & joins.</li>
+            <li>Mock interview weekly—record yourself and improve.</li>
+          </ul>
+        </div>
+        <div class="card" style="background:transparent;border:1px dashed #283146">
+          <h3>Practice Topics (Starter)</h3>
+          <ul>
+            <li>Networking: IP, subnetting, routers vs switches, DHCP, DNS.</li>
+            <li>Operating Systems: processes, threads, memory, boot sequence.</li>
+            <li>SQL: SELECT, JOIN, GROUP BY, indexes, normalization.</li>
+            <li>Troubleshooting: ticket lifecycle, logs, escalation.</li>
+            <li>Soft skills: customer empathy, clear email writing.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Backup -->
+    <section id="backup" class="card hidden">
+      <h2>Backup & Restore</h2>
+      <div class="grid cols-2">
+        <div>
+          <p class="small">Export your saved jobs to a JSON file. Keep it safe or move it to another device.</p>
+          <button class="btn-primary" id="exportBtn">Export JSON</button>
+        </div>
+        <div>
+          <p class="small">Restore from a previously exported JSON file.</p>
+          <input type="file" id="importFile" accept="application/json" />
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Built for beginners – single HTML file, works offline. Data stored locally in your browser.
+    </footer>
+  </div>
+
+  <script>
+    // ===== Utilities =====
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const $ = (sel, root=document) => root.querySelector(sel);
+
+    const storageKey = 'jobconnect-lite-v1';
+    const state = { jobs: [], lastId: 0 };
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(storageKey);
+        if(!raw) return;
+        const data = JSON.parse(raw);
+        if(Array.isArray(data.jobs)){
+          state.jobs = data.jobs;
+          state.lastId = data.lastId || Math.max(0,...state.jobs.map(j=>j.id||0));
+        }
+      }catch(e){ console.warn('Failed to load', e); }
+    }
+    function save(){ localStorage.setItem(storageKey, JSON.stringify(state)); }
+
+    function fmtDate(d){
+      if(!d) return '';
+      const dt = new Date(d);
+      if(Number.isNaN(dt)) return d;
+      return dt.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'2-digit'});
+    }
+
+    // ===== Tabs =====
+    $$('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+      $$('.tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const id = btn.dataset.tab;
+      $$('section').forEach(s=>s.classList.add('hidden'));
+      $('#' + id).classList.remove('hidden');
+      render();
+    }));
+
+    // ===== Jobs CRUD =====
+    function resetForm(){
+      $('#editId').value = '';
+      $('#jobTitle').value='';
+      $('#jobCompany').value='';
+      $('#jobLocation').value='';
+      $('#jobLink').value='';
+      $('#jobDate').value='';
+      $('#jobStatus').value='Saved';
+      $('#jobNotes').value='';
+    }
+
+    function saveJob(){
+      const id = $('#editId').value.trim();
+      const job = {
+        id: id ? Number(id) : ++state.lastId,
+        title: $('#jobTitle').value.trim(),
+        company: $('#jobCompany').value.trim(),
+        location: $('#jobLocation').value.trim(),
+        link: $('#jobLink').value.trim(),
+        date: $('#jobDate').value,
+        status: $('#jobStatus').value,
+        notes: $('#jobNotes').value.trim()
+      };
+      if(!job.title || !job.company){
+        alert('Please enter both Job Title and Company.');
+        return;
+      }
+      const idx = state.jobs.findIndex(j=>j.id===job.id);
+      if(idx>-1) state.jobs[idx]=job; else state.jobs.push(job);
+      save(); resetForm(); render();
+    }
+
+    function editJob(id){
+      const j = state.jobs.find(x=>x.id===id); if(!j) return;
+      $('#editId').value = j.id;
+      $('#jobTitle').value = j.title;
+      $('#jobCompany').value = j.company;
+      $('#jobLocation').value = j.location||'';
+      $('#jobLink').value = j.link||'';
+      $('#jobDate').value = j.date||'';
+      $('#jobStatus').value = j.status||'Saved';
+      $('#jobNotes').value = j.notes||'';
+      // jump to Jobs tab if not visible
+      $$('.tab').forEach(b=>{
+        if(b.dataset.tab==='jobs'){ b.click(); }
+      });
+    }
+
+    function deleteJob(id){
+      if(!confirm('Delete this job?')) return;
+      const idx = state.jobs.findIndex(j=>j.id===id);
+      if(idx>-1){ state.jobs.splice(idx,1); save(); render(); }
+    }
+
+    function changeStatus(id,newStatus){
+      const j = state.jobs.find(x=>x.id===id); if(!j) return;
+      j.status = newStatus; save(); render();
+    }
+
+    $('#saveJob').addEventListener('click', saveJob);
+    $('#resetForm').addEventListener('click', resetForm);
+
+    $('#search').addEventListener('input', render);
+    $('#filterStatus').addEventListener('change', render);
+
+    // ===== Gap Helper =====
+    function generateGap(){
+      const year = Number($('#gapYear').value) || 2023;
+      const reason = $('#gapReason').value;
+      const skills = $('#gapSkills').value.trim();
+      const activities = $('#gapActivities').value.trim();
+
+      const now = new Date();
+      const months = (now.getFullYear()-year)*12 + now.getMonth();
+      const duration = months <= 0 ? 'since 2023' : `${Math.floor(months/12)}y ${months%12}m`;
+
+      const reasonText = {
+        layoff: `I was impacted by company restructuring in ${year}.`,
+        fresher: `I graduated and have been actively searching for the right entry-level opportunity since ${year}.`,
+        family: `Due to family responsibilities/relocation starting ${year}, I paused full-time work.`,
+        health: `I had a health-related pause starting ${year}, which is now fully resolved.`,
+        education: `I focused on higher studies/certifications starting ${year}.`,
+        startup: `I explored entrepreneurial projects starting ${year}.`
+      }[reason];
+
+      const activityPart = activities ? ` During this period I ${activities}.` : '';
+      const skillsPart = skills ? ` I also strengthened my skills in ${skills}.` : '';
+
+      const out = `Career Gap: ${duration}. ${reasonText}${activityPart}${skillsPart} I am now ready to contribute immediately and committed to continuous learning.`;
+      $('#gapOutput').value = out;
+    }
+
+    $('#generateGap').addEventListener('click', generateGap);
+    $('#copyGap').addEventListener('click', ()=>{
+      const el = $('#gapOutput');
+      el.select(); el.setSelectionRange(0, 99999);
+      try{ document.execCommand('copy'); alert('Copied! Paste into your resume or email.'); }catch(e){ navigator.clipboard.writeText(el.value); }
+    });
+
+    // ===== Export / Import =====
+    $('#exportBtn').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'jobconnect-backup.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    $('#importFile').addEventListener('change', (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try{
+          const data = JSON.parse(reader.result);
+          if(Array.isArray(data.jobs)){
+            state.jobs = data.jobs; state.lastId = data.lastId || Math.max(0,...state.jobs.map(j=>j.id||0));
+            save(); render(); alert('Import successful.');
+          } else { alert('Invalid file.'); }
+        }catch(err){ alert('Failed to import: '+err.message); }
+      };
+      reader.readAsText(file);
+    });
+
+    // ===== Rendering =====
+    function renderStats(){
+      const total = state.jobs.length;
+      const by = s => state.jobs.filter(j=>j.status===s).length;
+      const statsEl = $('#stats');
+      statsEl.innerHTML = '';
+      const items = [
+        {label:'Total Saved', value: total, cls:''},
+        {label:'Applied', value: by('Applied'), cls:'ok'},
+        {label:'Interview', value: by('Interview'), cls:'warn'},
+        {label:'Offers', value: by('Offer'), cls:'ok'},
+        {label:'Rejected', value: by('Rejected'), cls:'bad'},
+      ];
+      items.forEach(i=>{
+        const d = document.createElement('div');
+        d.className='stat';
+        d.innerHTML = `<strong>${i.value}</strong> <span class="small">${i.label}</span>`;
+        statsEl.appendChild(d);
+      });
+    }
+
+    function renderJobs(){
+      const q = $('#search').value.trim().toLowerCase();
+      const f = $('#filterStatus').value;
+      const tbody = $('#jobTable tbody');
+      const rows = state.jobs
+        .filter(j=> !f || j.status===f )
+        .filter(j=> !q || [j.title,j.company,j.location].join(' ').toLowerCase().includes(q))
+        .sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+
+      tbody.innerHTML = '';
+      if(rows.length===0){
+        const tr = document.createElement('tr');
+        const td = document.createElement('td'); td.colSpan=5; td.className='small';
+        td.textContent = 'No jobs yet. Add one using the form on the left.';
+        tr.appendChild(td); tbody.appendChild(tr); return;
+      }
+
+      rows.forEach(j=>{
+        const tr = document.createElement('tr');
+        const link = j.link ? `<a href="${j.link}" target="_blank" rel="noopener">${j.title}</a>` : j.title;
+        tr.innerHTML = `
+          <td>${link}<div class="small">${j.location||''}</div></td>
+          <td>${j.company}</td>
+          <td>
+            <select aria-label="status" onchange="changeStatus(${j.id}, this.value)">
+              ${['Saved','Applied','Interview','Offer','Rejected'].map(s=>`<option ${s===j.status?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </td>
+          <td>${fmtDate(j.date)}</td>
+          <td>
+            <div class="row">
+              <button class="btn-muted" onclick="editJob(${j.id})">Edit</button>
+              <button class="btn-danger" onclick="deleteJob(${j.id})">Delete</button>
+            </div>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function render(){ renderStats(); renderJobs(); }
+
+    // ===== Init =====
+    load();
+    // Prefill Gap Helper defaults
+    $('#gapYear').value = 2023;
+    $('#gapReason').value = 'fresher';
+    render();
+  </script>
+</body>
+</html>
